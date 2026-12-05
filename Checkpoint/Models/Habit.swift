@@ -13,6 +13,7 @@ final class Habit {
     var order: Int = 0
     var cue: String = ""
     var craving: String = ""
+    var isArchived: Bool = false
     var goal: HabitGoal?
 
     @Relationship(deleteRule: .cascade, inverse: \HabitCompletion.habit)

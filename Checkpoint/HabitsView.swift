@@ -110,7 +110,7 @@ struct HabitsView: View {
 
     @ViewBuilder
     private func habitListContent(_ goal: HabitGoal) -> some View {
-        if goal.habits.isEmpty {
+        if goal.activeHabits.isEmpty {
             Spacer()
             Text("Add your first habit below.")
                 .font(.system(size: 15, weight: .light))
@@ -118,7 +118,7 @@ struct HabitsView: View {
             Spacer()
         } else {
             List {
-                ForEach(sorted(goal.habits)) { habit in
+                ForEach(goal.activeHabits) { habit in
                     habitRow(habit, goal: goal)
                         .listRowBackground(
                             RoundedRectangle(cornerRadius: 12)
@@ -132,7 +132,7 @@ struct HabitsView: View {
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
-                                modelContext.delete(habit)
+                                habit.isArchived = true
                                 renumberOrder(goal: goal)
                             } label: {
                                 Image(systemName: "trash")
@@ -144,7 +144,7 @@ struct HabitsView: View {
                         }
                 }
                 .onMove { from, destination in
-                    var reordered = sorted(goal.habits)
+                    var reordered = goal.activeHabits
                     reordered.move(fromOffsets: from, toOffset: destination)
                     for (index, habit) in reordered.enumerated() { habit.order = index }
                 }
@@ -277,12 +277,8 @@ struct HabitsView: View {
 
     // MARK: - Helpers
 
-    private func sorted(_ habits: [Habit]) -> [Habit] {
-        habits.sorted { $0.order < $1.order }
-    }
-
     private func renumberOrder(goal: HabitGoal) {
-        for (index, habit) in sorted(goal.habits).enumerated() { habit.order = index }
+        for (index, habit) in goal.activeHabits.enumerated() { habit.order = index }
     }
 }
 
