@@ -18,6 +18,10 @@ final class HabitGoal {
     @Relationship(deleteRule: .cascade, inverse: \Habit.goal)
     var habits: [Habit] = []
 
+    var activeHabits: [Habit] {
+        habits.filter { !$0.isArchived }.sorted { $0.order < $1.order }
+    }
+
     var currentCents: Int {
         habits.flatMap(\.completions).reduce(0) { $0 + $1.amountCents }
     }

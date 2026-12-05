@@ -210,7 +210,7 @@ struct AddHabitView: View {
             rewardCents: cents,
             goal: goal
         )
-        habit.order = goal.habits.count
+        habit.order = goal.activeHabits.count
         habit.cue = cueText.trimmingCharacters(in: .whitespaces)
         habit.craving = cravingText.trimmingCharacters(in: .whitespaces)
         modelContext.insert(habit)

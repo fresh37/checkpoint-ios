@@ -107,7 +107,7 @@ struct CreateGoalView: View {
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
         if let previousGoal = try? modelContext.fetch(descriptor).first {
-            let sorted = previousGoal.habits.sorted { $0.order < $1.order }
+            let sorted = previousGoal.activeHabits
             for (index, habit) in sorted.enumerated() {
                 let clone = Habit(name: habit.name, rewardCents: habit.rewardCents, goal: goal)
                 clone.order = index

@@ -23,6 +23,8 @@ struct HabitsView: View {
     @State private var showAddHabit = false
     @State private var showResetConfirmation = false
     @State private var showHistory = false
+    @State private var showGraph = false
+    @State private var showEditGoal = false
     @State private var habitToEdit: Habit?
     @State private var completingHabitID: UUID?
     @State private var progressPulse = false
@@ -64,6 +66,16 @@ struct HabitsView: View {
         .sheet(isPresented: $showHistory) {
             if let goal = activeGoal {
                 HabitHistoryView(goal: goal)
+            }
+        }
+        .sheet(isPresented: $showGraph) {
+            if let goal = activeGoal {
+                ProgressGraphView(goal: goal)
+            }
+        }
+        .sheet(isPresented: $showEditGoal) {
+            if let goal = activeGoal {
+                EditGoalView(goal: goal)
             }
         }
     }
@@ -110,7 +122,7 @@ struct HabitsView: View {
 
     @ViewBuilder
     private func habitListContent(_ goal: HabitGoal) -> some View {
-        if goal.habits.isEmpty {
+        if goal.activeHabits.isEmpty {
             Spacer()
             Text("Add your first habit below.")
                 .font(.system(size: 15, weight: .light))
@@ -118,7 +130,7 @@ struct HabitsView: View {
             Spacer()
         } else {
             List {
-                ForEach(sorted(goal.habits)) { habit in
+                ForEach(goal.activeHabits) { habit in
                     habitRow(habit, goal: goal)
                         .listRowBackground(
                             RoundedRectangle(cornerRadius: 12)
@@ -132,7 +144,7 @@ struct HabitsView: View {
                         .listRowSeparator(.hidden)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button(role: .destructive) {
-                                modelContext.delete(habit)
+                                habit.isArchived = true
                                 renumberOrder(goal: goal)
                             } label: {
                                 Image(systemName: "trash")
@@ -144,7 +156,7 @@ struct HabitsView: View {
                         }
                 }
                 .onMove { from, destination in
-                    var reordered = sorted(goal.habits)
+                    var reordered = goal.activeHabits
                     reordered.move(fromOffsets: from, toOffset: destination)
                     for (index, habit) in reordered.enumerated() { habit.order = index }
                 }
@@ -175,7 +187,7 @@ struct HabitsView: View {
                 Button("History") { showHistory = true }
             }
             .font(.system(size: 14))
-            .foregroundColor(.white.opacity(0.25))
+            .foregroundColor(.white.opacity(0.5))
             .padding(.horizontal, 20)
         }
         .padding(.horizontal, 20)
@@ -193,9 +205,11 @@ struct HabitsView: View {
 
     private func progressCard(_ goal: HabitGoal) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(goal.name)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(.white)
+            HStack {
+                GoalNameButton(name: goal.name) { showEditGoal = true }
+                Spacer()
+                GraphButton { showGraph = true }
+            }
             ProgressBarTrack(goal: goal, theme: theme, progressPulse: progressPulse, shimmerPhase: shimmerPhase)
             HStack {
                 Text(goal.formattedCurrent)
@@ -277,16 +291,56 @@ struct HabitsView: View {
 
     // MARK: - Helpers
 
-    private func sorted(_ habits: [Habit]) -> [Habit] {
-        habits.sorted { $0.order < $1.order }
-    }
-
     private func renumberOrder(goal: HabitGoal) {
-        for (index, habit) in sorted(goal.habits).enumerated() { habit.order = index }
+        for (index, habit) in goal.activeHabits.enumerated() { habit.order = index }
     }
 }
 
 // MARK: - Supporting types
+
+/// Goal name in the progress card; tapping it opens Edit Goal. 44pt hit
+/// area with negative padding so the card keeps its height.
+private struct GoalNameButton: View {
+    let name: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(name)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Edit goal")
+        .padding(.vertical, -10)
+    }
+}
+
+/// Chart icon in the progress card's top-right corner; 44pt hit area
+/// with negative padding so it doesn't grow the card.
+private struct GraphButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chart.xyaxis.line")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(.white.opacity(0.7))
+                .frame(width: 32, height: 32)
+                .background(.white.opacity(0.08))
+                .clipShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("View progress graph")
+        .padding(.vertical, -10)
+        .padding(.trailing, -6)
+    }
+}
 
 private struct ProgressBarTrack: View {
     let goal: HabitGoal
@@ -336,6 +390,7 @@ private struct ProgressBarTrack: View {
 private struct HabitRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
             .animation(.spring(response: 0.3, dampingFraction: 0.6), value: configuration.isPressed)
     }
