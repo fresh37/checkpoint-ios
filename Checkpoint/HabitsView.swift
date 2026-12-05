@@ -24,6 +24,7 @@ struct HabitsView: View {
     @State private var showResetConfirmation = false
     @State private var showHistory = false
     @State private var showGraph = false
+    @State private var showEditGoal = false
     @State private var habitToEdit: Habit?
     @State private var completingHabitID: UUID?
     @State private var progressPulse = false
@@ -70,6 +71,11 @@ struct HabitsView: View {
         .sheet(isPresented: $showGraph) {
             if let goal = activeGoal {
                 ProgressGraphView(goal: goal)
+            }
+        }
+        .sheet(isPresented: $showEditGoal) {
+            if let goal = activeGoal {
+                EditGoalView(goal: goal)
             }
         }
     }
@@ -200,9 +206,7 @@ struct HabitsView: View {
     private func progressCard(_ goal: HabitGoal) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text(goal.name)
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundColor(.white)
+                GoalNameButton(name: goal.name) { showEditGoal = true }
                 Spacer()
                 GraphButton { showGraph = true }
             }
@@ -293,6 +297,27 @@ struct HabitsView: View {
 }
 
 // MARK: - Supporting types
+
+/// Goal name in the progress card; tapping it opens Edit Goal. 44pt hit
+/// area with negative padding so the card keeps its height.
+private struct GoalNameButton: View {
+    let name: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(name)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundColor(.white)
+                .multilineTextAlignment(.leading)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Edit goal")
+        .padding(.vertical, -10)
+    }
+}
 
 /// Chart icon in the progress card's top-right corner; 44pt hit area
 /// with negative padding so it doesn't grow the card.
