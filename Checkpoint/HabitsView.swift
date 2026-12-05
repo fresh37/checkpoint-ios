@@ -23,6 +23,7 @@ struct HabitsView: View {
     @State private var showAddHabit = false
     @State private var showResetConfirmation = false
     @State private var showHistory = false
+    @State private var showGraph = false
     @State private var habitToEdit: Habit?
     @State private var completingHabitID: UUID?
     @State private var progressPulse = false
@@ -64,6 +65,11 @@ struct HabitsView: View {
         .sheet(isPresented: $showHistory) {
             if let goal = activeGoal {
                 HabitHistoryView(goal: goal)
+            }
+        }
+        .sheet(isPresented: $showGraph) {
+            if let goal = activeGoal {
+                ProgressGraphView(goal: goal)
             }
         }
     }
@@ -175,7 +181,7 @@ struct HabitsView: View {
                 Button("History") { showHistory = true }
             }
             .font(.system(size: 14))
-            .foregroundColor(.white.opacity(0.25))
+            .foregroundColor(.white.opacity(0.5))
             .padding(.horizontal, 20)
         }
         .padding(.horizontal, 20)
@@ -193,9 +199,13 @@ struct HabitsView: View {
 
     private func progressCard(_ goal: HabitGoal) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(goal.name)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundColor(.white)
+            HStack {
+                Text(goal.name)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundColor(.white)
+                Spacer()
+                GraphButton { showGraph = true }
+            }
             ProgressBarTrack(goal: goal, theme: theme, progressPulse: progressPulse, shimmerPhase: shimmerPhase)
             HStack {
                 Text(goal.formattedCurrent)
@@ -283,6 +293,29 @@ struct HabitsView: View {
 }
 
 // MARK: - Supporting types
+
+/// Chart icon in the progress card's top-right corner; 44pt hit area
+/// with negative padding so it doesn't grow the card.
+private struct GraphButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chart.xyaxis.line")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(.white.opacity(0.7))
+                .frame(width: 32, height: 32)
+                .background(.white.opacity(0.08))
+                .clipShape(Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("View progress graph")
+        .padding(.vertical, -10)
+        .padding(.trailing, -6)
+    }
+}
 
 private struct ProgressBarTrack: View {
     let goal: HabitGoal
